@@ -2,14 +2,14 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { Plugin, ViteDevServer } from 'vite';
 
-export function dynamicJsonPlugin(): Plugin {
+export function jsonifyPlugin(): Plugin {
 	const MODULE_PREFIX = '\0json';
 	const QUERY_PARAM = 'json'; // Will match imports like: import './module?json'
 	let devServer: ViteDevServer;
 	const jsonCache = new Map<string, string>();
 	const hotReload = new Set<string>();
 	return {
-		name: 'vite-plugin-dynamic-json',
+		name: 'vite-plugin-jsonify',
 		enforce: 'pre', // Run before other plugins
 		configureServer(server) {
 			devServer = server;
