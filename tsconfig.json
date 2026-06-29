@@ -1,0 +1,23 @@
+{
+  "include": ["**/*"],
+  "compilerOptions": {
+    "lib": ["ES2024"],
+    "types": [
+      "node",
+      "vite/client",
+    ],
+    "rootDir": "src",
+    "outDir": "dist",
+    "target": "ES2024",
+    "module": "node20",
+    "moduleResolution": "node16",
+    "allowSyntheticDefaultImports": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "declaration": true,
+    "strict": true,
+    "erasableSyntaxOnly": true,
+    "allowJs": true
+  }
+}

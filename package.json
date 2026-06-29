@@ -1,0 +1,44 @@
+{
+  "name": "vite-plugin-jsonify",
+  "version": "0.1.0",
+  "description": "Emits any JS/TS file exports as a JSON asset while preserving all bundling features including content hash",
+  "keywords": [
+    "vite",
+    "vite-plugin"
+  ],
+  "homepage": "https://github.com/ebrahimmfadae/vite-plugin-jsonify#readme",
+  "bugs": {
+    "url": "https://github.com/ebrahimmfadae/vite-plugin-jsonify/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ebrahimmfadae/vite-plugin-jsonify.git"
+  },
+  "license": "MIT",
+  "author": "Ebrahim Hoseiny Fadae",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "peerDependencies": {
+    "vite": "^7 || ^8"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.1.0"
+  }
+}
