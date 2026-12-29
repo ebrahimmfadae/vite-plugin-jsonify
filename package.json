@@ -1,6 +1,6 @@
 {
   "name": "vite-plugin-jsonify",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Emits any JS/TS file exports as a JSON asset while preserving all bundling features including content hash",
   "keywords": [
     "vite",

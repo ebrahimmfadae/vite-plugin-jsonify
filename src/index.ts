@@ -6,31 +6,34 @@ export function jsonifyPlugin(): Plugin {
 	const MODULE_PREFIX = '\0json';
 	const QUERY_PARAM = 'json'; // Will match imports like: import './module?json'
 	let devServer: ViteDevServer;
-	const jsonCache = new Map<string, string>();
+	// URL to the export it serves, read afresh on each request: Vite invalidates a module when anything
+	// it imports changes, so a stored copy would only go stale.
+	const served = new Map<string, { id: string; key: string }>();
 	const hotReload = new Set<string>();
 	return {
 		name: 'vite-plugin-jsonify',
 		enforce: 'pre', // Run before other plugins
 		configureServer(server) {
 			devServer = server;
-			server.middlewares.use('/@json', (req, res, next) => {
-				if (req.url) {
-					const url = new URL(`http://localhost${req.url}`);
-					if (jsonCache.has(url.pathname)) {
-						if (url.pathname.endsWith('.webmanifest'))
-							res.writeHead(200, { 'content-type': 'application/manifest+json' });
-						else res.writeHead(200, { 'content-type': 'application/json' });
-						return res.end(jsonCache.get(url.pathname));
-					}
+			server.middlewares.use('/@json', async (req, res, next) => {
+				const { pathname } = new URL(`http://localhost${req.url}`);
+				const source = served.get(pathname);
+				if (!source) return next();
+				try {
+					const exp = await server.ssrLoadModule(source.id);
+					if (!(source.key in exp)) return next();
+					const type = pathname.endsWith('.webmanifest') ? 'manifest+json' : 'json';
+					res.writeHead(200, { 'content-type': `application/${type}` });
+					res.end(JSON.stringify(exp[source.key]));
+				} catch (error) {
+					next(error);
 				}
-				next();
 			});
 		},
 		async handleHotUpdate({ server, file, modules }) {
 			// Check if the changed file is one you care about
 			const hotReloadId = file.replace(/\.(t|j)s$/i, '');
 			if (hotReload.has(hotReloadId)) {
-				jsonCache.clear();
 				if (!existsSync(file)) hotReload.delete(hotReloadId);
 				else hotReload.add(hotReloadId);
 				// Find the specific module in Vite's graph
@@ -96,7 +99,7 @@ export function jsonifyPlugin(): Plugin {
 								key === 'default'
 									? baseUrl
 									: `${path.dirname(baseUrl)}/${key}.${path.basename(baseUrl)}`;
-							jsonCache.set(url, JSON.stringify(exp[key]));
+							served.set(url, { id: resolved.id, key });
 							if (key === 'default')
 								exportStatements.push(`export default '/@json${url}'`);
 							else exportStatements.push(`export { ${key} } '/@json${url}'`);
