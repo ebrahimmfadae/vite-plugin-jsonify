@@ -2,6 +2,10 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { Plugin, ViteDevServer } from 'vite';
 
+/** Works for any export name, `default` included. */
+const exportAs = (name: string, value: string, index: number) =>
+	`const json${index} = ${value};\nexport { json${index} as ${name} };`;
+
 export function jsonifyPlugin(): Plugin {
 	const MODULE_PREFIX = '\0json';
 	const QUERY_PARAM = 'json'; // Will match imports like: import './module?json'
@@ -79,8 +83,13 @@ export function jsonifyPlugin(): Plugin {
 						// Load and parse the original module
 						const result = await this.load(resolved);
 						if (!result.exports?.length) return null;
+						// Bound to a const rather than re-exported: Rolldown drops a module that only
+						// re-exports, and `generateBundle` finds the chunk by this module's id.
 						return result.exports
-							?.map((v) => `export { ${v} } from '${originalId}';`)
+							.map(
+								(v, i) =>
+									`import { ${v} as source${i} } from '${originalId}';\n${exportAs(v, `source${i}`, i)}`,
+							)
 							.join('\n');
 					}
 				} else {
@@ -100,9 +109,7 @@ export function jsonifyPlugin(): Plugin {
 									? baseUrl
 									: `${path.dirname(baseUrl)}/${key}.${path.basename(baseUrl)}`;
 							served.set(url, { id: resolved.id, key });
-							if (key === 'default')
-								exportStatements.push(`export default '/@json${url}'`);
-							else exportStatements.push(`export { ${key} } '/@json${url}'`);
+							exportStatements.push(exportAs(key, `'/@json${url}'`, exportStatements.length));
 						}
 						return exportStatements.join('\n');
 					}
@@ -168,7 +175,7 @@ export function jsonifyPlugin(): Plugin {
 								source: JSON.stringify(exp[key as keyof typeof exp]),
 							});
 							const url = this.getFileName(emitted);
-							exportStatements.push(`export const ${key} = '/${url}'`);
+							exportStatements.push(exportAs(key, `'/${url}'`, exportStatements.length));
 						}
 					}
 					chunk.code = exportStatements.join('\n');
